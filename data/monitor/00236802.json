@@ -4,7 +4,7 @@
  "zdroj": {
   "nazev": "Monitor státní pokladny (MF ČR), rozpočet – druhové třídění, konsolidováno; ukazatele z rozvahy",
   "url": "https://monitor.statnipokladna.gov.cz/ucetni-jednotka/00236802",
-  "datum": "2026-11-30"
+  "datum": "2026-12-07"
  },
  "obdobi": {
   "2021-02": {
@@ -23913,9 +23913,7 @@
      -815504
     ]
    },
-   "u": {
-    "_obdobiUkazatelu": 2606
-   }
+   "u": {}
   },
   "2026-09": {
    "p": {
