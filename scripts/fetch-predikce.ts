@@ -56,6 +56,12 @@ export function parsujDane(text: string): VerzeDani['roky'] {
   return out;
 }
 
+/** Datum uzávěrky datových zdrojů predikce (ISO), pokud ho tabulka uvádí. */
+export function uzaverkaMakro(text: string): string | null {
+  const m = /uzávěrky datových zdrojů predikce:\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/.exec(text);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+}
+
 export function parsujMakro(text: string): Pick<VerzeMakro, 'cpi' | 'mzdy'> {
   const { radky, roky, hodnoty } = tabulka(text);
   const zmena = (re: RegExp) => {
@@ -116,6 +122,10 @@ async function main() {
     dny = [];
     for (let d = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10); d <= dnes; d = dalsiDen(d)) dny.push(d);
   }
+  // Plná makroekonomická predikce (mf-makro.json, data:makro) se archivuje jako další verze.
+  const m = JSON.parse(readFileSync('data/mf-makro.json', 'utf8'));
+  const z = m.zdroj?.[0];
+  const plne = [...makro.verze.filter((v) => v.nazev).map((v) => v.datum), z?.datum].filter(Boolean) as string[];
   let noveDane = 0;
   for (const d of dny) {
     if (!dane.verze.some((v) => v.datum === d)) {
@@ -128,15 +138,17 @@ async function main() {
     }
     if (!makro.verze.some((v) => v.datum === d)) {
       const p = await pdf(d, MAKRO.nazvy);
-      if (p) {
+      const uz = p && uzaverkaMakro(p.text);
+      // Podklad pro výbor se stejnou uzávěrkou jako už zveřejněná plná predikce je tatáž predikce
+      // bez průměrné mzdy: plná zůstává.
+      if (p && uz && plne.some((x) => x >= uz)) {
+        console.log(`Podklad pro výbor ${d} (uzávěrka ${uz}) = již zveřejněná plná predikce, přeskočeno.`);
+      } else if (p) {
         makro.verze.push({ datum: d, url: p.url, ...parsujMakro(p.text) });
         console.log(`Makroekonomická predikce MF ${d}`);
       }
     }
   }
-  // Plná makroekonomická predikce (mf-makro.json, data:makro) se archivuje jako další verze.
-  const m = JSON.parse(readFileSync('data/mf-makro.json', 'utf8'));
-  const z = m.zdroj?.[0];
   if (z?.datum && !makro.verze.some((v) => v.datum === z.datum)) {
     makro.verze.push({ datum: z.datum, url: z.url, nazev: z.nazev, cpi: m.cpi, mzdy: m.mzdy });
     console.log(`Archivována makroekonomická predikce ${z.datum} (mf-makro.json)`);

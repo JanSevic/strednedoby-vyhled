@@ -21,6 +21,8 @@ const PREDIKCE_TESTU = ['2024-08-29', '2025-04-17', '2025-08-28', '2026-01-16', 
 const MAKRO_TESTU = ['2024-08-29', '2025-04-10', '2025-08-21', '2026-01-16', '2026-04-09', '2026-08-20', '2026-11-06'];
 const spolecnaZmrazena = {
   ...spolecnaPlna,
+  // Plná predikce bez sloučení s pozdějšími verzemi (loadSpolecna je slučuje k dnešku).
+  makro: JSON.parse(readFileSync(join(import.meta.dirname, '..', 'data', 'mf-makro.json'), 'utf8')),
   predikceVerze: spolecnaPlna.predikceVerze?.filter((x) => PREDIKCE_TESTU.includes(x.datum)),
   makroVerze: spolecnaPlna.makroVerze?.filter((x) => MAKRO_TESTU.includes(x.datum)),
 };
